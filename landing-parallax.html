@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Landing Page — Parallax</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #0d0c0a;
+    --paper: #f5f2eb;
+    --accent: #c8ff00;
+    --accent2: #ff4d1c;
+    --mid: #8a8578;
+    --card-bg: #1a1916;
+    --serif: 'Syne', sans-serif;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* ── Custom cursor ── */
+  #cursor {
+    position: fixed; z-index: 9999; pointer-events: none;
+    width: 12px; height: 12px;
+    background: var(--accent2);
+    border-radius: 50%;
+    transform: translate(-50%,-50%);
+    transition: transform 0.08s ease, width 0.2s ease, height 0.2s ease, background 0.2s ease;
+    mix-blend-mode: multiply;
+  }
+  #cursor-ring {
+    position: fixed; z-index: 9998; pointer-events: none;
+    width: 40px; height: 40px;
+    border: 1.5px solid var(--ink);
+    border-radius: 50%;
+    transform: translate(-50%,-50%);
+    transition: transform 0.18s ease, width 0.25s ease, height 0.25s ease, opacity 0.2s ease;
+    opacity: 0.4;
+  }
+  body:hover #cursor { opacity: 1; }
+  .cursor-grow #cursor { width: 20px; height: 20px; }
+  .cursor-grow #cursor-ring { width: 56px; height: 56px; opacity: 0.2; }
+
+  /* ── Nav ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.5rem 3rem;
+    mix-blend-mode: multiply;
+  }
+  .nav-logo {
+    font-family: var(--serif); font-weight: 800; font-size: 1.1rem;
+    letter-spacing: -0.02em; color: var(--ink);
+    text-decoration: none;
+  }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a {
+    font-size: 0.85rem; font-weight: 400; color: var(--ink);
+    text-decoration: none; letter-spacing: 0.04em; text-transform: uppercase;
+    position: relative;
+  }
+  .nav-links a::after {
+    content: ''; position: absolute; bottom: -2px; left: 0; right: 0;
+    height: 1px; background: var(--ink);
+    transform: scaleX(0); transform-origin: right;
+    transition: transform 0.3s ease;
+  }
+  .nav-links a:hover::after { transform: scaleX(1); transform-origin: left; }
+  .nav-cta {
+    font-size: 0.85rem; font-weight: 500;
+    background: var(--ink); color: var(--paper);
+    padding: 0.6rem 1.5rem; border-radius: 2rem;
+    text-decoration: none; letter-spacing: 0.02em;
+    transition: background 0.2s, color 0.2s;
+  }
+  .nav-cta:hover { background: var(--accent2); color: #fff; }
+
+  /* ── Hero ── */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 0 3rem 5rem;
+    position: relative; overflow: hidden;
+  }
+  .hero-bg-grid {
+    position: absolute; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(13,12,10,0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(13,12,10,0.07) 1px, transparent 1px);
+    background-size: 60px 60px;
+    transform-origin: top left;
+    will-change: transform;
+  }
+  .hero-orb {
+    position: absolute; border-radius: 50%;
+    filter: blur(80px); pointer-events: none;
+    will-change: transform;
+  }
+  .hero-orb-1 {
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(200,255,0,0.35), transparent 70%);
+    top: -100px; right: -100px;
+  }
+  .hero-orb-2 {
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(255,77,28,0.25), transparent 70%);
+    bottom: 100px; left: 200px;
+  }
+  .hero-eyebrow {
+    font-size: 0.78rem; font-weight: 400; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--mid);
+    margin-bottom: 1.5rem; position: relative; z-index: 1;
+    opacity: 0; transform: translateY(20px);
+    animation: fadeUp 0.7s ease 0.2s forwards;
+  }
+  .hero-title {
+    font-family: var(--serif); font-weight: 800;
+    font-size: clamp(4rem, 9vw, 9rem);
+    line-height: 0.92; letter-spacing: -0.03em;
+    color: var(--ink); position: relative; z-index: 1;
+    max-width: 900px;
+  }
+  .hero-title .line { overflow: hidden; }
+  .hero-title .word {
+    display: inline-block;
+    opacity: 0; transform: translateY(110%);
+    animation: slideUp 0.8s cubic-bezier(0.16,1,0.3,1) forwards;
+  }
+  .hero-title .word:nth-child(1) { animation-delay: 0.4s; }
+  .hero-title .word:nth-child(2) { animation-delay: 0.52s; }
+  .hero-title .word:nth-child(3) { animation-delay: 0.64s; }
+  .hero-title .word:nth-child(4) { animation-delay: 0.76s; }
+  .hero-accent { color: var(--accent2); font-style: italic; }
+  .hero-sub-row {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    margin-top: 3rem; position: relative; z-index: 1;
+    opacity: 0; transform: translateY(20px);
+    animation: fadeUp 0.7s ease 0.9s forwards;
+  }
+  .hero-desc {
+    max-width: 340px; font-size: 1rem; line-height: 1.65;
+    color: var(--mid); font-weight: 300;
+  }
+  .hero-cta-group { display: flex; gap: 1rem; align-items: center; }
+  .btn-primary {
+    background: var(--ink); color: var(--paper);
+    padding: 1rem 2.2rem; border-radius: 3rem;
+    font-size: 0.9rem; font-weight: 500;
+    text-decoration: none; letter-spacing: 0.02em;
+    transition: background 0.2s, transform 0.2s;
+    display: inline-flex; align-items: center; gap: 0.5rem;
+  }
+  .btn-primary:hover { background: var(--accent2); transform: translateY(-2px); }
+  .btn-secondary {
+    color: var(--ink); font-size: 0.9rem; font-weight: 400;
+    text-decoration: none;
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    border-bottom: 1px solid var(--ink);
+    padding-bottom: 2px;
+    transition: color 0.2s;
+  }
+  .btn-secondary:hover { color: var(--accent2); border-color: var(--accent2); }
+  .hero-scroll-hint {
+    position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+    color: var(--mid); font-size: 0.72rem; letter-spacing: 0.1em;
+    text-transform: uppercase; z-index: 2;
+    opacity: 0; animation: fadeUp 0.6s ease 1.4s forwards;
+  }
+  .scroll-line {
+    width: 1px; height: 48px; background: var(--mid);
+    animation: scrollPulse 1.8s ease-in-out infinite;
+  }
+
+  /* ── Marquee strip ── */
+  .marquee-section {
+    overflow: hidden; border-top: 1px solid rgba(13,12,10,0.12);
+    border-bottom: 1px solid rgba(13,12,10,0.12);
+    padding: 1rem 0; background: var(--ink);
+  }
+  .marquee-track {
+    display: flex; gap: 4rem;
+    animation: marquee 22s linear infinite;
+    white-space: nowrap;
+  }
+  .marquee-item {
+    font-family: var(--serif); font-size: 0.85rem; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--paper); opacity: 0.5;
+    display: flex; align-items: center; gap: 1.5rem; flex-shrink: 0;
+  }
+  .marquee-dot { width: 5px; height: 5px; background: var(--accent); border-radius: 50%; flex-shrink: 0; }
+
+  /* ── Section common ── */
+  section { padding: 8rem 3rem; position: relative; }
+  .section-label {
+    font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--mid); margin-bottom: 1rem;
+    display: flex; align-items: center; gap: 0.75rem;
+  }
+  .section-label::before {
+    content: ''; width: 24px; height: 1px; background: var(--mid); flex-shrink: 0;
+  }
+  .section-title {
+    font-family: var(--serif); font-size: clamp(2.2rem, 4.5vw, 4.5rem);
+    font-weight: 700; line-height: 1.05; letter-spacing: -0.025em;
+    color: var(--ink);
+  }
+
+  /* ── About / Feature row ── */
+  .about-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5rem;
+    align-items: start; margin-top: 5rem;
+  }
+  .about-visual {
+    position: sticky; top: 10rem;
+    aspect-ratio: 4/5; background: var(--card-bg);
+    border-radius: 1.5rem; overflow: hidden;
+    will-change: transform;
+  }
+  .about-visual-inner {
+    width: 100%; height: 140%;
+    background: linear-gradient(135deg, #1a1916 0%, #2d2b25 40%, #1a1916 100%);
+    position: relative; display: flex; align-items: center; justify-content: center;
+  }
+  .av-shape {
+    position: absolute; border-radius: 50%;
+    background: conic-gradient(from 0deg, var(--accent), var(--accent2), var(--accent));
+    opacity: 0.15;
+  }
+  .av-shape-1 { width: 300px; height: 300px; top: 20%; left: 10%; animation: spin 18s linear infinite; }
+  .av-shape-2 { width: 200px; height: 200px; bottom: 15%; right: 5%; animation: spin 12s linear infinite reverse; }
+  .av-center-text {
+    font-family: var(--serif); font-size: 5rem; font-weight: 800;
+    color: var(--paper); opacity: 0.06; letter-spacing: -0.05em;
+    position: absolute; text-align: center; line-height: 1;
+  }
+  .av-badge {
+    position: absolute; bottom: 2rem; left: 2rem;
+    background: rgba(245,242,235,0.08); backdrop-filter: blur(12px);
+    border: 1px solid rgba(245,242,235,0.12);
+    border-radius: 1rem; padding: 1rem 1.5rem;
+    color: var(--paper);
+  }
+  .av-badge-num { font-family: var(--serif); font-size: 2rem; font-weight: 700; line-height: 1; }
+  .av-badge-label { font-size: 0.75rem; color: rgba(245,242,235,0.5); margin-top: 0.25rem; }
+
+  .features-list { display: flex; flex-direction: column; gap: 0; }
+  .feature-item {
+    padding: 2rem 0; border-bottom: 1px solid rgba(13,12,10,0.1);
+    display: flex; gap: 1.5rem; align-items: flex-start;
+    transition: background 0.2s;
+    cursor: default;
+  }
+  .feature-item:first-child { border-top: 1px solid rgba(13,12,10,0.1); }
+  .feature-num {
+    font-family: var(--serif); font-size: 0.75rem; font-weight: 600;
+    color: var(--mid); width: 2rem; flex-shrink: 0; padding-top: 0.1rem;
+  }
+  .feature-content {}
+  .feature-title { font-family: var(--serif); font-size: 1.3rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .feature-desc { font-size: 0.9rem; color: var(--mid); line-height: 1.65; }
+
+  /* ── Stats strip ── */
+  .stats-section {
+    background: var(--ink); color: var(--paper);
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 0; padding: 0;
+  }
+  .stat-item {
+    padding: 4rem 3rem; border-right: 1px solid rgba(245,242,235,0.08);
+    position: relative; overflow: hidden;
+  }
+  .stat-item::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0;
+    height: 2px; background: var(--accent);
+    transform: scaleX(0); transform-origin: left;
+    transition: transform 0.5s ease;
+  }
+  .stat-item.in-view::before { transform: scaleX(1); }
+  .stat-num {
+    font-family: var(--serif); font-size: clamp(2.5rem, 4vw, 4rem);
+    font-weight: 800; line-height: 1; letter-spacing: -0.03em;
+    color: var(--paper); margin-bottom: 0.5rem;
+  }
+  .stat-num span { color: var(--accent); }
+  .stat-label { font-size: 0.8rem; color: rgba(245,242,235,0.4); letter-spacing: 0.06em; text-transform: uppercase; }
+
+  /* ── Cards section ── */
+  .cards-section {}
+  .cards-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 3.5rem; }
+  .cards-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;
+  }
+  .card {
+    background: var(--card-bg); border-radius: 1.5rem;
+    padding: 2.5rem; color: var(--paper);
+    position: relative; overflow: hidden;
+    transform: translateY(0); transition: transform 0.3s ease;
+    will-change: transform;
+  }
+  .card:hover { transform: translateY(-6px); }
+  .card-tag {
+    font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase;
+    color: rgba(245,242,235,0.4); margin-bottom: 2rem;
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+  .card-tag::before { content: ''; width: 16px; height: 1px; background: rgba(245,242,235,0.2); }
+  .card-title { font-family: var(--serif); font-size: 1.5rem; font-weight: 700; line-height: 1.2; margin-bottom: 1rem; }
+  .card-desc { font-size: 0.875rem; color: rgba(245,242,235,0.5); line-height: 1.65; }
+  .card-icon {
+    position: absolute; bottom: 2rem; right: 2rem;
+    width: 48px; height: 48px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem;
+    border: 1px solid rgba(245,242,235,0.1);
+  }
+  .card.featured { background: var(--accent2); }
+  .card.featured .card-tag, .card.featured .card-desc { color: rgba(255,255,255,0.6); }
+  .card.accent-card { background: var(--accent); color: var(--ink); }
+  .card.accent-card .card-tag, .card.accent-card .card-desc { color: rgba(13,12,10,0.5); }
+  .card.accent-card .card-icon { border-color: rgba(13,12,10,0.15); }
+  .card-glow {
+    position: absolute; width: 200px; height: 200px; border-radius: 50%;
+    pointer-events: none; opacity: 0; transition: opacity 0.3s;
+    filter: blur(60px);
+    background: radial-gradient(circle, rgba(200,255,0,0.4), transparent);
+  }
+  .card:hover .card-glow { opacity: 1; }
+
+  /* ── Testimonial ── */
+  .testimonial-section { background: var(--paper); overflow: hidden; }
+  .testimonial-track-wrap { overflow: hidden; margin-top: 4rem; }
+  .testimonial-track {
+    display: flex; gap: 2rem;
+    animation: marquee 40s linear infinite;
+    width: max-content;
+  }
+  .testimonial-track-2 {
+    animation-direction: reverse; animation-duration: 50s;
+    margin-top: 2rem;
+  }
+  .testi-card {
+    background: var(--card-bg); color: var(--paper);
+    border-radius: 1.2rem; padding: 2rem;
+    width: 320px; flex-shrink: 0;
+  }
+  .testi-quote { font-size: 0.95rem; line-height: 1.65; margin-bottom: 1.5rem; color: rgba(245,242,235,0.8); }
+  .testi-author { font-size: 0.8rem; font-weight: 500; color: rgba(245,242,235,0.4); }
+
+  /* ── CTA Section ── */
+  .cta-section {
+    background: var(--ink); min-height: 60vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; position: relative; overflow: hidden;
+  }
+  .cta-orb {
+    position: absolute; border-radius: 50%; filter: blur(100px);
+    pointer-events: none;
+    background: radial-gradient(circle, rgba(200,255,0,0.2), transparent 70%);
+    width: 700px; height: 700px;
+    will-change: transform;
+  }
+  .cta-title {
+    font-family: var(--serif); font-size: clamp(3rem, 7vw, 7rem);
+    font-weight: 800; color: var(--paper); letter-spacing: -0.035em;
+    line-height: 0.95; margin-bottom: 2.5rem; position: relative; z-index: 1;
+  }
+  .cta-title em { color: var(--accent); font-style: normal; }
+  .cta-sub { color: rgba(245,242,235,0.4); font-size: 1rem; margin-bottom: 3rem; position: relative; z-index: 1; }
+  .cta-form {
+    display: flex; gap: 0; position: relative; z-index: 1;
+    background: rgba(245,242,235,0.06); border: 1px solid rgba(245,242,235,0.12);
+    border-radius: 3rem; padding: 0.4rem; backdrop-filter: blur(10px);
+  }
+  .cta-input {
+    background: transparent; border: none; outline: none;
+    padding: 0.8rem 1.5rem; color: var(--paper); font-size: 0.9rem;
+    font-family: var(--sans); min-width: 260px;
+  }
+  .cta-input::placeholder { color: rgba(245,242,235,0.3); }
+  .cta-btn {
+    background: var(--accent); color: var(--ink);
+    border: none; padding: 0.8rem 1.8rem; border-radius: 2.5rem;
+    font-size: 0.9rem; font-weight: 600; cursor: none;
+    transition: background 0.2s, transform 0.2s;
+    font-family: var(--sans);
+  }
+  .cta-btn:hover { background: var(--accent2); color: #fff; }
+
+  /* ── Footer ── */
+  footer {
+    background: var(--ink); color: rgba(245,242,235,0.3);
+    padding: 3rem; display: flex; justify-content: space-between;
+    align-items: center; font-size: 0.8rem;
+    border-top: 1px solid rgba(245,242,235,0.06);
+  }
+  footer a { color: rgba(245,242,235,0.3); text-decoration: none; }
+  footer a:hover { color: var(--accent); }
+  .footer-links { display: flex; gap: 2rem; }
+
+  /* ── Animations ── */
+  @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideUp { to { opacity: 1; transform: translateY(0); } }
+  @keyframes marquee { to { transform: translateX(-50%); } }
+  @keyframes scrollPulse {
+    0%, 100% { transform: scaleY(1); opacity: 0.6; }
+    50% { transform: scaleY(0.5); opacity: 1; }
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Reveal on scroll ── */
+  .reveal {
+    opacity: 0; transform: translateY(40px);
+    transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.16,1,0.3,1);
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" href="#">FORMA</a>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#work">Work</a></li>
+    <li><a href="#services">Services</a></li>
+  </ul>
+  <a class="nav-cta" href="#contact">Start a project →</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg-grid" id="heroGrid"></div>
+  <div class="hero-orb hero-orb-1" id="orb1"></div>
+  <div class="hero-orb hero-orb-2" id="orb2"></div>
+
+  <p class="hero-eyebrow">Design studio — Est. 2019</p>
+
+  <h1 class="hero-title">
+    <div class="line"><span class="word">We</span> <span class="word">craft</span></div>
+    <div class="line"><span class="word"><em class="hero-accent">bold</em></span> <span class="word">digital</span></div>
+    <div class="line"><span class="word">experiences</span></div>
+  </h1>
+
+  <div class="hero-sub-row">
+    <p class="hero-desc">
+      A creative studio obsessed with the intersection of design and technology. We build brands that resonate and products that endure.
+    </p>
+    <div class="hero-cta-group">
+      <a class="btn-primary" href="#work">Explore work <span>↗</span></a>
+      <a class="btn-secondary" href="#about">Our process</a>
+    </div>
+  </div>
+
+  <div class="hero-scroll-hint">
+    <div class="scroll-line"></div>
+    <span>Scroll</span>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-section">
+  <div class="marquee-track" id="marqueeTrack">
+    <div class="marquee-item"><div class="marquee-dot"></div>Branding</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>Web Design</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>UI/UX</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>Motion</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>Strategy</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>Development</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>Identity</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>Innovation</div>
+    <!-- duplicated for seamless loop -->
+    <div class="marquee-item"><div class="marquee-dot"></div>Branding</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>Web Design</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>UI/UX</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>Motion</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>Strategy</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>Development</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>Identity</div>
+    <div class="marquee-item"><div class="marquee-dot"></div>Innovation</div>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="section-label">About Us</div>
+  <h2 class="section-title reveal">Purposeful craft,<br>relentless detail</h2>
+
+  <div class="about-grid">
+    <div class="about-visual" id="aboutVisual">
+      <div class="about-visual-inner">
+        <div class="av-shape av-shape-1"></div>
+        <div class="av-shape av-shape-2"></div>
+        <div class="av-center-text">FORMA<br>STUDIO</div>
+        <div class="av-badge">
+          <div class="av-badge-num">5★</div>
+          <div class="av-badge-label">Client Satisfaction</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="features-list">
+      <div class="feature-item reveal">
+        <div class="feature-num">01</div>
+        <div class="feature-content">
+          <div class="feature-title">Discovery & Strategy</div>
+          <div class="feature-desc">We dig deep into your brand, audience, and goals before touching a single pixel. Strategy first, aesthetics second.</div>
+        </div>
+      </div>
+      <div class="feature-item reveal reveal-delay-1">
+        <div class="feature-num">02</div>
+        <div class="feature-content">
+          <div class="feature-title">Design Systems</div>
+          <div class="feature-desc">Cohesive visual languages that scale. From tokens to components, we build systems that grow with your product.</div>
+        </div>
+      </div>
+      <div class="feature-item reveal reveal-delay-2">
+        <div class="feature-num">03</div>
+        <div class="feature-content">
+          <div class="feature-title">Motion & Interaction</div>
+          <div class="feature-desc">The space between states is where personality lives. We choreograph every transition with intention.</div>
+        </div>
+      </div>
+      <div class="feature-item reveal reveal-delay-3">
+        <div class="feature-num">04</div>
+        <div class="feature-content">
+          <div class="feature-title">Production & Launch</div>
+          <div class="feature-desc">Pixel-perfect handoff or full-stack development. We see projects through to live, performant products.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats-section" id="services">
+  <div class="stat-item" data-target="140">
+    <div class="stat-num"><span class="counter" data-target="140">0</span><span>+</span></div>
+    <div class="stat-label">Projects delivered</div>
+  </div>
+  <div class="stat-item" data-target="98">
+    <div class="stat-num"><span class="counter" data-target="98">0</span><span>%</span></div>
+    <div class="stat-label">Client retention</div>
+  </div>
+  <div class="stat-item" data-target="12">
+    <div class="stat-num"><span class="counter" data-target="12">0</span><span>×</span></div>
+    <div class="stat-label">Average ROI growth</div>
+  </div>
+  <div class="stat-item" data-target="5">
+    <div class="stat-num"><span class="counter" data-target="5">0</span></div>
+    <div class="stat-label">Years of excellence</div>
+  </div>
+</div>
+
+<!-- CARDS / WORK -->
+<section id="work">
+  <div class="cards-header">
+    <div>
+      <div class="section-label">Selected Work</div>
+      <h2 class="section-title reveal">What we've<br>been building</h2>
+    </div>
+    <a class="btn-secondary reveal" href="#">View all projects</a>
+  </div>
+
+  <div class="cards-grid">
+    <div class="card reveal" id="card1">
+      <div class="card-glow"></div>
+      <div class="card-tag">Brand Identity</div>
+      <div class="card-title">Novu — Financial App Rebrand</div>
+      <div class="card-desc">Complete visual overhaul for a Series B fintech. New identity, design system, and marketing site in 8 weeks.</div>
+      <div class="card-icon">↗</div>
+    </div>
+    <div class="card featured reveal reveal-delay-1" id="card2">
+      <div class="card-tag">Product Design</div>
+      <div class="card-title">Orbit — B2B SaaS Dashboard</div>
+      <div class="card-desc">End-to-end design for a complex data analytics platform. Reduced user onboarding time by 60%.</div>
+      <div class="card-icon">↗</div>
+    </div>
+    <div class="card accent-card reveal reveal-delay-2" id="card3">
+      <div class="card-tag">Web Experience</div>
+      <div class="card-title">Solaris — Award-winning Site</div>
+      <div class="card-desc">Awwwards site of the day. Immersive storytelling with WebGL, 3D assets, and fluid scroll choreography.</div>
+      <div class="card-icon">↗</div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="testimonial-section">
+  <div class="section-label">Testimonials</div>
+  <h2 class="section-title reveal">Clients who<br>trust our work</h2>
+
+  <div class="testimonial-track-wrap">
+    <div class="testimonial-track">
+      <div class="testi-card"><div class="testi-quote">"FORMA transformed our entire visual identity. The new brand feels premium, modern, and authentically us."</div><div class="testi-author">Sarah K. — CEO, Novu Finance</div></div>
+      <div class="testi-card"><div class="testi-quote">"They don't just design — they think. Our conversion rate improved 38% after the redesign."</div><div class="testi-author">Marcus L. — Head of Product, Orbit</div></div>
+      <div class="testi-card"><div class="testi-quote">"Exceptional attention to detail. The motion design alone elevated our brand perception significantly."</div><div class="testi-author">Priya N. — CMO, Lumen Labs</div></div>
+      <div class="testi-card"><div class="testi-quote">"Best investment we've made. The design system they built has scaled beautifully with our team."</div><div class="testi-author">James T. — CTO, Stackly</div></div>
+      <!-- duplicates for loop -->
+      <div class="testi-card"><div class="testi-quote">"FORMA transformed our entire visual identity. The new brand feels premium, modern, and authentically us."</div><div class="testi-author">Sarah K. — CEO, Novu Finance</div></div>
+      <div class="testi-card"><div class="testi-quote">"They don't just design — they think. Our conversion rate improved 38% after the redesign."</div><div class="testi-author">Marcus L. — Head of Product, Orbit</div></div>
+      <div class="testi-card"><div class="testi-quote">"Exceptional attention to detail. The motion design alone elevated our brand perception significantly."</div><div class="testi-author">Priya N. — CMO, Lumen Labs</div></div>
+      <div class="testi-card"><div class="testi-quote">"Best investment we've made. The design system they built has scaled beautifully with our team."</div><div class="testi-author">James T. — CTO, Stackly</div></div>
+    </div>
+
+    <div class="testimonial-track testimonial-track-2">
+      <div class="testi-card"><div class="testi-quote">"The Awwwards recognition was amazing, but more importantly — users love using our product."</div><div class="testi-author">Elena V. — Founder, Solaris</div></div>
+      <div class="testi-card"><div class="testi-quote">"Speed and quality rarely coexist. FORMA somehow delivers both, every single time."</div><div class="testi-author">Kai W. — Creative Director, Arco</div></div>
+      <div class="testi-card"><div class="testi-quote">"They challenged our assumptions in the best way. We got a much better product than we asked for."</div><div class="testi-author">Amara O. — VP Design, Pulse</div></div>
+      <div class="testi-card"><div class="testi-quote">"Onboarding went from chaotic to intuitive. The research-driven approach made all the difference."</div><div class="testi-author">Chris B. — Product Lead, Wren</div></div>
+      <!-- duplicates -->
+      <div class="testi-card"><div class="testi-quote">"The Awwwards recognition was amazing, but more importantly — users love using our product."</div><div class="testi-author">Elena V. — Founder, Solaris</div></div>
+      <div class="testi-card"><div class="testi-quote">"Speed and quality rarely coexist. FORMA somehow delivers both, every single time."</div><div class="testi-author">Kai W. — Creative Director, Arco</div></div>
+      <div class="testi-card"><div class="testi-quote">"They challenged our assumptions in the best way. We got a much better product than we asked for."</div><div class="testi-author">Amara O. — VP Design, Pulse</div></div>
+      <div class="testi-card"><div class="testi-quote">"Onboarding went from chaotic to intuitive. The research-driven approach made all the difference."</div><div class="testi-author">Chris B. — Product Lead, Wren</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section" id="contact">
+  <div class="cta-orb" id="ctaOrb"></div>
+  <h2 class="cta-title reveal">Ready to make<br>something <em>great?</em></h2>
+  <p class="cta-sub reveal reveal-delay-1">Let's talk about your next project.</p>
+  <div class="cta-form reveal reveal-delay-2">
+    <input class="cta-input" type="email" placeholder="Your email address">
+    <button class="cta-btn">Get in touch →</button>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <span>© 2024 FORMA Studio. All rights reserved.</span>
+  <div class="footer-links">
+    <a href="#">Twitter</a>
+    <a href="#">Dribbble</a>
+    <a href="#">LinkedIn</a>
+    <a href="#">Privacy</a>
+  </div>
+</footer>
+
+<script>
+  /* ── Custom cursor ── */
+  const cursor = document.getElementById('cursor');
+  const ring   = document.getElementById('cursor-ring');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    cursor.style.left = mx + 'px';
+    cursor.style.top  = my + 'px';
+  });
+
+  (function animRing() {
+    rx += (mx - rx) * 0.12;
+    ry += (my - ry) * 0.12;
+    ring.style.left = rx + 'px';
+    ring.style.top  = ry + 'px';
+    requestAnimationFrame(animRing);
+  })();
+
+  document.querySelectorAll('a, button, .card, .feature-item, .stat-item').forEach(el => {
+    el.addEventListener('mouseenter', () => document.body.classList.add('cursor-grow'));
+    el.addEventListener('mouseleave', () => document.body.classList.remove('cursor-grow'));
+  });
+
+  /* ── Parallax ── */
+  const heroGrid   = document.getElementById('heroGrid');
+  const orb1       = document.getElementById('orb1');
+  const orb2       = document.getElementById('orb2');
+  const aboutVisual = document.getElementById('aboutVisual');
+  const ctaOrb     = document.getElementById('ctaOrb');
+
+  let scrollY = 0;
+  let ticking = false;
+
+  function onScroll() {
+    scrollY = window.scrollY;
+    if (!ticking) {
+      requestAnimationFrame(applyParallax);
+      ticking = true;
+    }
+  }
+
+  function applyParallax() {
+    const s = scrollY;
+
+    // Hero grid drifts slower
+    heroGrid.style.transform = `translateY(${s * 0.25}px)`;
+
+    // Orbs move at different rates
+    orb1.style.transform = `translate(${s * 0.04}px, ${s * -0.12}px)`;
+    orb2.style.transform = `translate(${s * -0.06}px, ${s * 0.08}px)`;
+
+    // About visual inner scroll (parallax image feel)
+    if (aboutVisual) {
+      const rect = aboutVisual.getBoundingClientRect();
+      const inner = aboutVisual.querySelector('.about-visual-inner');
+      if (inner) {
+        const ratio = (rect.top + rect.height / 2) / window.innerHeight;
+        inner.style.transform = `translateY(${(ratio - 0.5) * -60}px)`;
+      }
+    }
+
+    // CTA orb follows scroll
+    if (ctaOrb) {
+      const rect = ctaOrb.parentElement.getBoundingClientRect();
+      const ratio = rect.top / window.innerHeight;
+      ctaOrb.style.transform = `translate(-50%, calc(-50% + ${ratio * 80}px))`;
+      ctaOrb.style.left = '50%';
+      ctaOrb.style.top  = '50%';
+    }
+
+    // Cards subtle tilt on scroll
+    document.querySelectorAll('.card').forEach((card, i) => {
+      const rect = card.getBoundingClientRect();
+      const center = rect.top + rect.height / 2 - window.innerHeight / 2;
+      const tilt = center * 0.008 * (i % 2 === 0 ? 1 : -1);
+      card.style.transform = `translateY(${Math.max(-6, Math.min(6, -center * 0.02))}px) rotate(${tilt}deg)`;
+    });
+
+    ticking = false;
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  /* ── Mouse parallax on hero ── */
+  document.querySelector('.hero').addEventListener('mousemove', e => {
+    const rx = (e.clientX / window.innerWidth  - 0.5) * 30;
+    const ry = (e.clientY / window.innerHeight - 0.5) * 20;
+    orb1.style.transform = `translate(${rx * 0.8}px, ${ry * 0.5}px)`;
+    orb2.style.transform = `translate(${-rx * 0.4}px, ${-ry * 0.3}px)`;
+    heroGrid.style.transform = `translateY(${window.scrollY * 0.25}px) rotate(${rx * 0.02}deg)`;
+  });
+
+  /* ── Scroll reveal ── */
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        revealObserver.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12 });
+
+  document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+  /* ── Stats in-view + counter ── */
+  const statsObserver = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('in-view');
+        const counter = e.target.querySelector('.counter');
+        if (counter && !counter.dataset.done) {
+          counter.dataset.done = '1';
+          const target = parseInt(counter.dataset.target);
+          const dur = 1600;
+          const start = performance.now();
+          function tick(now) {
+            const t = Math.min((now - start) / dur, 1);
+            const ease = 1 - Math.pow(1 - t, 4);
+            counter.textContent = Math.round(ease * target);
+            if (t < 1) requestAnimationFrame(tick);
+          }
+          requestAnimationFrame(tick);
+        }
+        statsObserver.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.3 });
+
+  document.querySelectorAll('.stat-item').forEach(el => statsObserver.observe(el));
+
+  /* ── Card mouse tilt (3D effect) ── */
+  document.querySelectorAll('.card').forEach(card => {
+    card.addEventListener('mousemove', e => {
+      const rect = card.getBoundingClientRect();
+      const cx = (e.clientX - rect.left) / rect.width  - 0.5;
+      const cy = (e.clientY - rect.top)  / rect.height - 0.5;
+      card.style.transform = `translateY(-8px) rotateX(${-cy * 8}deg) rotateY(${cx * 8}deg)`;
+      card.style.transition = 'none';
+      const glow = card.querySelector('.card-glow');
+      if (glow) {
+        glow.style.left = (e.clientX - rect.left - 100) + 'px';
+        glow.style.top  = (e.clientY - rect.top  - 100) + 'px';
+        glow.style.opacity = '1';
+      }
+    });
+    card.addEventListener('mouseleave', () => {
+      card.style.transform = '';
+      card.style.transition = '';
+      const glow = card.querySelector('.card-glow');
+      if (glow) glow.style.opacity = '0';
+    });
+  });
+
+  /* ── Prevent default cursor on cta button ── */
+  document.querySelectorAll('button, input').forEach(el => {
+    el.style.cursor = 'none';
+  });
+</script>
+</body>
+</html>
